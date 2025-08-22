@@ -1,0 +1,47 @@
+#!/bin/bash
+
+# Verifica se é root
+if [ "$EUID" -ne 0 ]; then
+  echo "Por favor, execute como root (use sudo)"
+  exit 1
+fi
+
+echo "🔍 Verificando presença de GPU NVIDIA..."
+if ! lspci | grep -i nvidia > /dev/null; then
+  echo "❌ Nenhuma GPU NVIDIA detectada. Abortando."
+  exit 1
+fi
+
+echo "✅ GPU NVIDIA detectada."
+
+echo "📦 Instalando pacotes NVIDIA..."
+pacman -Syu --noconfirm
+pacman -S --needed --noconfirm nvidia nvidia-utils nvidia-settings lib32-nvidia-utils vulkan-icd-loader lib32-vulkan-icd-loader
+
+echo "🛠️ Configurando módulos do kernel..."
+MODFILE="/etc/mkinitcpio.conf"
+if ! grep -q "nvidia" "$MODFILE"; then
+  sed -i 's/^MODULES=(/MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm /' "$MODFILE"
+  echo "✔️ Módulos NVIDIA adicionados ao mkinitcpio.conf"
+else
+  echo "ℹ️ Módulos já configurados em mkinitcpio.conf"
+fi
+
+echo "🔄 Gerando nova imagem do kernel..."
+mkinitcpio -P
+
+echo "📝 Configurando modprobe para ativar DRM modeset (Wayland compatibilidade)..."
+echo "options nvidia-drm modeset=1" > /etc/modprobe.d/nvidia.conf
+
+echo "⚙️ Ativando suporte a Vulkan..."
+# Já instalado acima, nada extra a fazer aqui
+
+echo "✅ Instalação e configuração finalizadas."
+
+read -p "🔁 Deseja reiniciar agora? (s/N): " reboot_answer
+if [[ "$reboot_answer" =~ ^[Ss]$ ]]; then
+  echo "Reiniciando..."
+  reboot
+else
+  echo "ℹ️ Reinicialização adiada. Você pode usar 'reboot' quando quiser."
+fi
