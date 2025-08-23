@@ -1,16 +1,20 @@
-{
-  echo "==== lsblk ===="
-  lsblk
+#!/bin/bash
 
-  echo ""
-  echo "==== fdisk -l ===="
-  sudo fdisk -l
+# Nome do arquivo de saída
+ARQUIVO="info_particoes.txt"
 
-  echo ""
-  echo "==== df -h ===="
-  df -h
+# Escreve a saída de cada comando no arquivo
+echo "==== lsblk ====" > "$ARQUIVO"
+lsblk >> "$ARQUIVO"
 
-  echo ""
-  echo "==== parted -l ===="
-  sudo parted -l
-} > info_particoes.txt
+echo -e "\n==== fdisk -l ====" >> "$ARQUIVO"
+sudo fdisk -l >> "$ARQUIVO"
+
+echo -e "\n==== df -h ====" >> "$ARQUIVO"
+df -h >> "$ARQUIVO"
+
+echo -e "\n==== parted -l ====" >> "$ARQUIVO"
+sudo parted -l >> "$ARQUIVO"
+
+echo -e "\nArquivo '$ARQUIVO' criado com sucesso."
+
